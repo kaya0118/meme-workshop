@@ -1,0 +1,86 @@
+/* 表情包工坊 · 设计变量
+   复古桌面：青绿桌面 + 灰色凸起窗口 + 深蓝标题栏
+   直角、斜面边、无渐变、无柔和阴影 */
+
+:root {
+  /* 颜色 */
+  --color-bg: #3FA3A3;            /* 青色桌面 */
+  --color-surface: #C6C6C6;       /* 窗口 / 卡片 / 面板的灰 */
+  --color-surface-2: #C6C6C6;     /* 次一级表面：同灰，靠斜面区分 */
+  --color-text: #000000;          /* 正文 */
+  --color-muted: #0C2A2A;         /* 次要文字 */
+  --color-line: #808080;          /* 边框、分割线 */
+  --color-line-subtle: #808080;
+
+  --color-primary: #0B1F8C;       /* 深蓝：标题栏、主按钮 */
+  --color-primary-ink: #FFFFFF;   /* 深蓝上的字 */
+  --color-primary-soft: #0B1F8C;  /* 选中态就是实心深蓝 */
+  --color-lavender: #FFFFFF;
+
+  --color-accent: #FFFFFF;        /* 白只做图形和色块 */
+  --color-accent-soft: #C6C6C6;
+  --color-accent-ink: #000000;
+
+  --color-danger: #000000;        /* 这套配色里没有红，危险动作靠文案 */
+
+  /* 字体 */
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  /* 字号阶梯：只用 11 / 13 / 15 / 17 四档 */
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+
+  /* 间距 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* 圆角：全是直角 */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-full: 0px;
+
+  /* 斜面边：一亮一暗两层，凸起 / 按下 / 凹陷 */
+  --bevel-raised:
+    inset -1px -1px #0A0A0A,
+    inset 1px 1px #FFFFFF,
+    inset -2px -2px #808080,
+    inset 2px 2px #DFDFDF;
+  --bevel-sunken:
+    inset -1px -1px #FFFFFF,
+    inset 1px 1px #0A0A0A,
+    inset -2px -2px #DFDFDF,
+    inset 2px 2px #808080;
+  --bevel-well:
+    inset -1px -1px #FFFFFF,
+    inset 1px 1px #808080,
+    inset -2px -2px #DFDFDF,
+    inset 2px 2px #0A0A0A;
+
+  /* 旧的阴影变量全部指向斜面边，沿用它们的组件自动变复古 */
+  --shadow-sm: var(--bevel-raised);
+  --shadow-md: var(--bevel-raised);
+  --shadow-lg: var(--bevel-raised);
+  --shadow-primary: var(--bevel-raised);
+
+  /* 动效：复古界面几乎不动 */
+  --dur-fast: 0ms;
+  --dur: 0ms;
+  --dur-sheet: 0ms;
+  --ease: linear;
+  --ease-sheet: linear;
+  --ease-spring: linear;
+
+  /* 贴纸默认填充（各贴纸用自己的变量覆盖） */
+  --sf: #F7B6C7;
+  --sf2: #EE9FB4;
+}

@@ -1,0 +1,438 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>表情包工坊</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+
+  /* 复古桌面（tokens.css） */
+  #toolDone{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:130;display:none;background:var(--color-primary);color:var(--color-primary-ink);border:0;border-radius:0;padding:8px 18px;font:700 13px/1.2 var(--font-display);box-shadow:var(--bevel-raised)}
+  #toolDone.on{display:block}
+  #toolDone:active{box-shadow:var(--bevel-sunken)}
+  .chips button.switch{width:54px;height:28px;border-radius:0;background:var(--color-surface);position:relative;border:0;box-shadow:var(--bevel-sunken);transition:none;flex:0 0 auto;padding:0;cursor:pointer}
+  .chips button.switch i{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:0;background:var(--color-surface);box-shadow:var(--bevel-raised);transition:none}
+  .chips button.switch.on{background:var(--color-primary);box-shadow:var(--bevel-sunken)}
+  .chips button.switch.on i{left:27px;background:#fff}
+  #bcursor{position:absolute;left:0;top:0;border-radius:50%;border:2px solid var(--color-primary);background:rgba(11,31,140,.10);pointer-events:none;display:none;z-index:120;transform:translate(-50%,-50%);box-sizing:border-box}
+  :root{--ink:var(--color-text);--muted:var(--color-muted);--line:var(--color-line);--bg:var(--color-bg);--brand:var(--color-primary)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font:15px/1.5 var(--font-sans);color:var(--color-text);background:var(--color-bg);display:flex;justify-content:center;padding:8px}
+  button,input,select,textarea{font-family:inherit}
+  .app{width:min(100%,430px);height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--color-surface);box-shadow:var(--bevel-raised);padding:6px 6px 0}
+  .stage{flex:1;min-height:0;display:grid;place-items:center;padding:10px 8px 6px}
+  .bwrap{position:relative;width:100%;max-width:320px;aspect-ratio:1}
+  .board{position:absolute;inset:0;border-radius:0;overflow:hidden;background:#fff;border:2px solid;border-color:var(--color-line) #fff #fff var(--color-line);box-shadow:none;touch-action:none}
+  .art{position:absolute;inset:0}
+  .scene{position:absolute;inset:0;background-size:cover;background-position:center;transform-origin:center}
+  .layer{position:absolute;transform-origin:center;touch-action:none;cursor:move}
+  .layer img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
+  .layer .txt{display:block;white-space:pre;text-align:center;font-weight:800;line-height:1.16}
+  .fx{position:absolute;inset:0;pointer-events:none}
+  .grain{opacity:0;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='.55'/></svg>")}
+  .vig{opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.75) 100%)}
+  .leak{opacity:0;background:linear-gradient(120deg,rgba(255,138,60,.9),rgba(255,80,140,.35) 45%,rgba(0,0,0,0) 70%)}
+  .scan{opacity:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.45) 0 1px,rgba(0,0,0,0) 1px 3px)}
+  .mosaic{display:none;background-repeat:no-repeat;background-size:100% 100%;z-index:50}
+  .frame{pointer-events:none;position:absolute;display:none;box-shadow:0 0 0 2px var(--brand);border-radius:0;z-index:90}
+  .frame i{pointer-events:auto;position:absolute;width:26px;height:26px;background:#fff;border-radius:0;border:1.5px solid var(--brand);box-shadow:var(--bevel-raised);display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--brand)}
+  .frame .tl{left:-13px;top:-13px;cursor:nwse-resize}
+  .frame .tr{right:-13px;top:-13px;cursor:nesw-resize}
+  .frame .bl{left:-13px;bottom:-13px;cursor:nesw-resize}
+  .frame .br{right:-13px;bottom:-13px;cursor:nwse-resize}
+  .frame .del{right:-13px;top:-13px;color:#000;cursor:pointer}
+  .frame .dup{left:-13px;bottom:-13px;cursor:pointer}
+  .frame .stickerOnly{display:none}
+.frame .up{right:-44px;top:calc(50% - 30px);cursor:pointer}
+.frame .down{right:-44px;top:calc(50% + 4px);cursor:pointer}
+.frame .fxl{left:-44px;top:calc(50% - 30px);cursor:pointer}
+.frame .fyl{left:-44px;top:calc(50% + 4px);cursor:pointer}
+.frame .rot{left:-13px;top:-44px;cursor:grab;background:#fff;color:var(--color-primary);font-size:14px}
+  .panel{background:var(--color-surface);border-top:2px solid var(--color-line);border-radius:0;padding:10px 12px 8px;max-height:50vh;overflow-y:auto;box-shadow:inset 0 1px 0 #fff}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px;flex:0 0 auto;background:var(--color-surface);z-index:3;padding-bottom:6px}
+  .tabs button{border:0;background:var(--color-surface);border-radius:0;padding:8px 0;font:700 12px/1.2 var(--font-display);color:var(--color-text);box-shadow:var(--bevel-raised);cursor:pointer}
+  .tabs button.on{background:var(--color-primary);color:var(--color-primary-ink);box-shadow:var(--bevel-sunken)}
+  .bar{display:grid;grid-template-columns:52px 52px minmax(0,.85fr) minmax(0,1.35fr) minmax(0,.95fr);gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--color-surface);border-top:2px solid var(--color-line);box-shadow:inset 0 1px 0 #fff}
+  .bar button{white-space:nowrap;border:0;background:var(--color-surface);border-radius:0;padding:10px 0;font:700 13px/1.2 var(--font-display);color:var(--color-text);display:grid;place-items:center;box-shadow:var(--bevel-raised);cursor:pointer}
+  .bar button:active{box-shadow:var(--bevel-sunken)}
+  #btnUndo svg,#btnRedo svg{width:18px;height:18px}
+  #btnUndo,#btnRedo{padding:8px 0}
+  .bar .go{background:var(--color-primary);color:var(--color-primary-ink)}
+  h2{font:700 13px/1.3 var(--font-display);margin:10px 0 7px;color:var(--color-text);letter-spacing:.02em}
+  .row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .row::-webkit-scrollbar{display:none}
+  .grid2{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:190px;overflow-y:auto}
+  .thumb{width:100%;aspect-ratio:1;border-radius:0;border:0;background:#fff;box-shadow:var(--bevel-well);display:grid;place-items:center;overflow:hidden;cursor:pointer;padding:3px}
+  .thumb.on{box-shadow:var(--bevel-sunken);outline:2px solid var(--color-primary);outline-offset:-4px}
+  .thumb img{width:100%;height:100%;object-fit:contain;background:#fff}
+.thumb .sthumb{display:block;width:100%;height:100%;background-repeat:no-repeat;background-color:#fff}
+  .sw{width:30px;height:30px;border-radius:0;border:0;box-shadow:var(--bevel-raised);cursor:pointer;flex:0 0 auto;padding:0}
+  .sw.on{outline:2px solid var(--color-primary);outline-offset:2px}
+#y2kBg .sw{width:44px;height:44px}
+  .sw--none{background:repeating-conic-gradient(#9a9a9a 0 25%, #fff 0 50%) 0 0/10px 10px}
+  .field{display:flex;align-items:center;gap:9px;margin:6px 0}
+  #pAngRow[hidden]{display:none}
+  .field label{width:58px;font-size:12px;color:var(--color-muted);flex:0 0 auto}
+  .field input[type=range]{flex:1;min-width:0}
+  .field output{width:34px;text-align:right;font-size:11px;color:var(--color-muted)}
+  input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:22px;accent-color:var(--color-primary)}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;background:var(--color-surface);box-shadow:var(--bevel-sunken);border-radius:0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:20px;margin-top:-6px;background:var(--color-surface);box-shadow:var(--bevel-raised);border-radius:0;border:0}
+  input[type=range]::-moz-range-track{height:8px;background:var(--color-surface);box-shadow:var(--bevel-sunken);border-radius:0;border:0}
+  input[type=range]::-moz-range-thumb{width:14px;height:20px;background:var(--color-surface);box-shadow:var(--bevel-raised);border-radius:0;border:0}
+  input[type=checkbox]{accent-color:var(--color-primary);width:15px;height:15px}
+  #txt{background:#fff!important;border:0!important;border-radius:0!important;box-shadow:var(--bevel-sunken)!important;color:#000!important;font-family:var(--font-sans)!important;padding:8px 9px!important;font-size:15px}
+  .chips{display:flex;gap:7px;flex-wrap:wrap}
+  .chips button{border:0;background:var(--color-surface);border-radius:0;padding:7px 11px;font-size:12px;color:var(--color-text);box-shadow:var(--bevel-raised);cursor:pointer}
+  .chips button:active{box-shadow:var(--bevel-sunken)}
+  .chips button.on{background:var(--color-primary);color:var(--color-primary-ink);box-shadow:var(--bevel-sunken)}
+#scCat,#stCat,#stSub{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;max-width:100%}
+#scCat::-webkit-scrollbar,#stCat::-webkit-scrollbar,#stSub::-webkit-scrollbar{display:none}
+#scCat button,#stCat button,#stSub button{flex:0 0 auto;white-space:nowrap}
+  .pv{display:inline-block;width:16px;height:16px;border-radius:0;margin-right:6px;vertical-align:-3px;border:1px solid var(--color-line);background:#fff}
+  .pv-dots{background-image:radial-gradient(var(--color-primary) 1.4px, transparent 1.5px);background-size:6px 6px}
+  .pv-str{background-image:repeating-linear-gradient(45deg,var(--color-primary) 0 2px,transparent 2px 5px)}
+  .cw{width:22px;height:22px;border-radius:0;border:1px solid var(--color-line);display:inline-block}
+  .fxrow{display:flex;align-items:center;gap:8px;margin:5px 0}
+  .fxrow>label{width:58px;font-size:12px;color:var(--color-muted);flex:0 0 auto}
+  .fxrow>input[type=range]{flex:1;min-width:0}
+  .fxrow>output{width:32px;text-align:right;font-size:11px;color:var(--color-muted)}
+  .rst{width:26px;height:26px;border:0;background:var(--color-surface);border-radius:0;font-size:13px;color:var(--color-text);padding:0;line-height:1;box-shadow:var(--bevel-raised);cursor:pointer}
+  .rst:active{box-shadow:var(--bevel-sunken)}
+  .hint{font-size:11px;color:var(--color-muted);margin:6px 0 0}
+  .filebtn{display:inline-block;border:0;border-radius:0;padding:7px 12px;font-size:12px;color:var(--color-text);background:var(--color-surface);box-shadow:var(--bevel-raised);cursor:pointer;margin-top:8px}
+  .filebtn:active{box-shadow:var(--bevel-sunken)}
+  /* 贴纸动画 */
+  .layer .cvs{transform-origin:50% 50%}
+  .layer .cvs.an-bounce{transform-origin:50% 100%}
+  .layer .cvs.an-sway{transform-origin:50% 100%}
+  @keyframes an-bounce{0%,100%{transform:scale(1,1) translateY(0)}20%{transform:scale(calc(1 + .12*var(--a)),calc(1 - .12*var(--a)))}45%{transform:scale(calc(1 - .08*var(--a)),calc(1 + .1*var(--a))) translateY(calc(-10% * var(--a)))}65%{transform:scale(calc(1 + .05*var(--a)),calc(1 - .05*var(--a)))}}
+  @keyframes an-shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(calc(-4% * var(--a))) rotate(calc(-2deg * var(--a)))}75%{transform:translateX(calc(4% * var(--a))) rotate(calc(2deg * var(--a)))}}
+  @keyframes an-sway{0%,100%{transform:rotate(0)}25%{transform:rotate(calc(8deg * var(--a)))}75%{transform:rotate(calc(-8deg * var(--a)))}}
+  @keyframes an-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1,calc(1 + .05*var(--a)))}}
+  @keyframes an-pulse{0%,100%{transform:scale(1)}50%{transform:scale(calc(1 + .1*var(--a)))}}
+  @keyframes an-spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+  .chips button.on{background:var(--color-primary);color:var(--color-primary-ink)}
+  .chip{border:0;background:var(--color-surface);border-radius:0;padding:7px 11px;font-size:12px;color:var(--color-text);box-shadow:var(--bevel-raised);cursor:pointer}
+  .chip:active{box-shadow:var(--bevel-sunken)}
+  .chip.on{background:var(--color-primary);color:var(--color-primary-ink);box-shadow:var(--bevel-sunken)}
+  .layer .cvs.an-jump{transform-origin:50% 100%}
+  @keyframes an-jump{0%,100%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(calc(1 + .1*var(--a)),calc(1 - .1*var(--a)))}40%{transform:translateY(calc(-22% * var(--a))) scale(calc(1 - .05*var(--a)),calc(1 + .08*var(--a)))}65%{transform:translateY(0) scale(calc(1 + .1*var(--a)),calc(1 - .1*var(--a)))}80%{transform:translateY(0) scale(1,1)}}
+  @keyframes an-vibe{0%,100%{transform:translate(0,0) rotate(0)}
+    10%{transform:translate(calc(-1.6% * var(--a)),calc(.8% * var(--a))) rotate(calc(-1.2deg * var(--a)))}
+    20%{transform:translate(calc(1.6% * var(--a)),calc(-.8% * var(--a))) rotate(calc(1.2deg * var(--a)))}
+    30%{transform:translate(calc(-1.3% * var(--a)),calc(-.6% * var(--a))) rotate(calc(.9deg * var(--a)))}
+    40%{transform:translate(calc(1.3% * var(--a)),calc(.6% * var(--a))) rotate(calc(-.9deg * var(--a)))}
+    50%{transform:translate(calc(-.9% * var(--a)),calc(.4% * var(--a))) rotate(calc(-.6deg * var(--a)))}
+    60%{transform:translate(calc(.9% * var(--a)),calc(-.4% * var(--a))) rotate(calc(.6deg * var(--a)))}
+    70%{transform:translate(calc(-.5% * var(--a)),calc(-.2% * var(--a))) rotate(calc(.3deg * var(--a)))}
+    80%{transform:translate(calc(.5% * var(--a)),calc(.2% * var(--a))) rotate(calc(-.3deg * var(--a)))}
+    90%{transform:translate(calc(-.2% * var(--a)),0) rotate(0)}}
+  @keyframes an-no{0%,100%{transform:rotate(0)}25%{transform:rotate(calc(-7deg * var(--a)))}75%{transform:rotate(calc(7deg * var(--a)))}}
+  @keyframes an-float{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(-8% * var(--a)))}}
+  @keyframes an-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(calc(1 + .1*var(--a)));opacity:1}80%{transform:scale(calc(1 - .04*var(--a)))}100%{transform:scale(1);opacity:1}}
+  #selChip{position:absolute;left:8px;top:8px;z-index:60;display:flex;align-items:center;gap:4px;padding:3px 4px 3px 8px;border-radius:0;background:var(--color-primary);color:var(--color-primary-ink);font-size:11px;line-height:1;box-shadow:var(--bevel-raised);font-family:var(--font-display)}
+  #selChip[hidden]{display:none}
+  #selChip button{border:0;border-radius:0;width:20px;height:20px;line-height:18px;font-size:10px;background:var(--color-surface);color:#000;padding:0;cursor:pointer;box-shadow:var(--bevel-raised)}
+  #selChip button:active{box-shadow:var(--bevel-sunken)}
+  .field.selrow{background:var(--color-primary);border-radius:0}
+  .field.selrow label{color:#fff}
+  .field.selrow label span{background:var(--color-surface)!important;color:#000!important}
+  /* 弹窗 / 作品库 / 图层 / 提示 */
+  #toast{background:var(--color-surface)!important;color:var(--color-text)!important;border-radius:0!important;box-shadow:var(--bevel-raised)!important;font-family:var(--font-sans)!important;padding:8px 14px!important;transition:none!important}
+  #exportDialog>div,#cropDlg>div,#cutDlg>div{background:var(--color-surface)!important;border-radius:0!important;box-shadow:var(--bevel-raised)!important;padding:6px 12px 14px!important;color:var(--color-text)!important}
+  #exportDialog>div>div:first-child,#cropDlg>div>div:first-child,#cutDlg>div>div:first-child{background:var(--color-primary)!important;color:var(--color-primary-ink)!important;margin:-6px -12px 12px!important;padding:8px 10px!important;font:700 14px/1.3 var(--font-display)!important;box-shadow:inset -1px -1px #0A0A0A,inset 1px 1px #5C6BD0}
+  #expPrevBox{background:#fff!important;border-radius:0!important;border:2px solid;border-color:var(--color-line) #fff #fff var(--color-line);box-shadow:none!important;padding:4px!important}
+  #expInfo{color:var(--color-muted)!important;font-family:var(--font-sans)!important}
+  #cropDlg>div>div:nth-child(2){border-radius:0!important;background:#000!important;box-shadow:var(--bevel-sunken);border:0!important}
+  #cutDlg>div>div:nth-child(2){border-radius:0!important;box-shadow:var(--bevel-sunken)}
+  #cutHint,#cropDlg p{color:var(--color-muted)!important;font-family:var(--font-sans)!important}
+  #lib{background:var(--color-bg)!important;padding-top:52px}
+  #libHead{background:var(--color-primary)!important;border-bottom:2px solid #0a0a0a!important;color:#fff!important;box-shadow:var(--bevel-raised);padding:10px 14px!important}
+  .libtitle{font:700 17px/1.25 var(--font-display)!important;color:#fff!important}
+  .libsub{font:11px/1.25 var(--font-body)!important;color:#fff!important;opacity:.85}
+  #libDock{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--color-surface);box-shadow:var(--bevel-raised);border-top:2px solid var(--color-line)}
+  
+  #libTabs{flex:0 1 auto;display:flex;gap:8px;padding:0!important;margin:0!important}
+  #libTabs button{flex:0 0 auto;min-width:74px;min-height:40px;padding:0 12px}
+  #libDock #libBack{margin-left:auto;flex:0 0 auto;min-width:86px;min-height:40px;padding:0 12px;box-sizing:border-box}
+  #libGrid{padding:12px!important;gap:10px!important;min-height:0}
+  .libcard{background:var(--color-surface)!important;border-radius:0!important;border:0!important;box-shadow:var(--bevel-raised)!important;padding:4px!important}
+  .libcard>img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border:0}
+  .libcard>div{padding:6px 4px 4px!important}
+  .libcard>div>div:first-child{font-family:var(--font-display);font-weight:700}
+  .libcard>div>div:last-child{color:var(--color-muted);font-size:11px;margin-top:2px}
+  .libdel{position:absolute!important;right:8px!important;top:8px!important;background:var(--color-surface)!important;color:#000!important;border:0!important;border-radius:0!important;width:26px!important;height:26px!important;line-height:24px!important;font-size:14px!important;padding:0!important;box-shadow:var(--bevel-raised)!important;cursor:pointer}
+  .libdel:active{box-shadow:var(--bevel-sunken)!important}
+  #layers .field{gap:6px;padding:6px 4px;margin:4px 0;border-bottom:1px solid var(--color-line)}
+  #layers .field label{color:var(--color-text);font-size:13px;width:auto;flex:1;cursor:grab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #layers button{border:0;background:var(--color-surface);box-shadow:var(--bevel-raised);border-radius:0;min-width:34px;height:32px;font-size:13px;color:#000;padding:0 6px;font-family:inherit;cursor:pointer}
+  #layers button:active{box-shadow:var(--bevel-sunken)}
+  .panel::-webkit-scrollbar,.grid2::-webkit-scrollbar,#libGrid::-webkit-scrollbar{width:12px;height:12px}
+  .panel::-webkit-scrollbar-thumb,.grid2::-webkit-scrollbar-thumb,#libGrid::-webkit-scrollbar-thumb{background:var(--color-surface);box-shadow:var(--bevel-raised)}
+  .panel::-webkit-scrollbar-track,.grid2::-webkit-scrollbar-track,#libGrid::-webkit-scrollbar-track{background:var(--color-surface);box-shadow:var(--bevel-sunken)}
+
+  #textPh{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 18px;border:1.5px dashed #777;background:rgba(255,255,255,.72);color:#666;font-size:18px;font-weight:700;white-space:nowrap;cursor:text;user-select:none;z-index:50}
+  #textPh[hidden]{display:none}
+
+  #layers .field.selrow label { color:#fff !important; }
+  #layers .field.selrow label > span:first-child { background:var(--color-surface)!important; color:#000!important; }
+  #layers .field.selrow label > span:not(:first-child) { color:#fff !important; background:transparent !important; }
+
+  /* 固定下方面板高度，保证切换标签时画布位置一致 */
+  .panel{height:300px;max-height:none;flex:0 0 auto;display:flex;flex-direction:column;overflow:hidden}
+  .panel-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 6px}
+  .panel-scroll::-webkit-scrollbar{width:12px}
+  .panel-scroll::-webkit-scrollbar-thumb{background:var(--color-surface);box-shadow:var(--bevel-raised)}
+  .panel-scroll::-webkit-scrollbar-track{background:var(--color-surface);box-shadow:var(--bevel-sunken)}
+  .grid2{max-height:none;overflow:visible}
+  /* 作品删除确认弹窗 */
+  #delDlg{position:fixed;inset:0;background:rgba(10,15,40,.45);z-index:260;display:flex;align-items:center;justify-content:center;padding:24px}
+  #delDlg>div{background:var(--color-surface);width:100%;max-width:300px;padding:0 0 12px;box-shadow:var(--bevel-raised)}
+  #delDlg .dtitle{background:var(--color-primary);color:#fff;padding:8px 10px;font:700 14px/1.3 var(--font-display);margin-bottom:10px}
+  #delDlg p{margin:0 14px 14px;font-size:13px;line-height:1.5;color:var(--color-text)}
+  #delDlg .dbtns{display:flex;gap:8px;padding:0 12px}
+  #delDlg .dbtns button{flex:1;min-height:36px}
+
+  /* 新增：旋转角度提示 / 图层长按拖动 */
+  #angleTip{position:fixed;transform:translateX(-50%);z-index:290;display:none;background:#fff;color:#000;border:2px solid var(--color-primary);box-shadow:2px 2px 0 #00b3a4;padding:2px 8px;font:700 12px/1.4 ui-monospace,Consolas,monospace;pointer-events:none;white-space:nowrap}
+  #layers .field.dragging{opacity:.35}
+  .sortghost{position:fixed;z-index:280;pointer-events:none;display:none;background:var(--color-surface);box-shadow:var(--bevel-raised);padding:5px 10px;font:700 13px/1.3 var(--font-display);color:#000}
+  /* 保存成功弹窗 */
+  #saveDlg{position:fixed;inset:0;background:rgba(10,15,40,.45);z-index:270;display:flex;align-items:center;justify-content:center;padding:24px}
+  #saveDlg>div{background:var(--color-surface);width:100%;max-width:300px;padding:0 0 12px;box-shadow:var(--bevel-raised)}
+  #saveDlg .dtitle{background:var(--color-primary);color:#fff;padding:8px 10px;font:700 14px/1.3 var(--font-display);margin-bottom:10px}
+  #saveDlg p{margin:0 14px 14px;font-size:13px;line-height:1.5;color:var(--color-text)}
+  #saveDlg .dbtns{display:flex;gap:8px;padding:0 12px}
+  #saveDlg .dbtns button{flex:1;min-height:36px}
+#clearDlg{position:fixed;inset:0;background:rgba(10,15,40,.45);z-index:280;display:flex;align-items:center;justify-content:center;padding:24px}
+#clearDlg>div{background:var(--color-surface);width:100%;max-width:300px;padding:0 0 12px;box-shadow:var(--bevel-raised)}
+#clearDlg .dtitle{background:var(--color-primary);color:#fff;padding:8px 10px;font:700 14px/1.3 var(--font-display);margin-bottom:10px}
+#clearDlg p{margin:0 14px 14px;font-size:13px;line-height:1.5;color:var(--color-text)}
+#clearDlg .dbtns{display:flex;gap:8px;padding:0 12px}
+#clearDlg .dbtns button{flex:1;min-height:36px}
+
+  /* === 复古 UI 五项强化 === */
+  :root{--fs-title:14px;--fs-body:12px;--fs-small:11px;--font-display:"SimSun","Songti SC","STSong","Noto Serif SC",serif}
+  body{font:var(--fs-body)/1.5 var(--font-sans)}
+  h2,.tabs button,.bar button,.libtitle,#exportDialog>div>div:first-child,#cropDlg>div>div:first-child,#cutDlg>div>div:first-child,#delDlg .dtitle,#saveDlg .dtitle,.sortghost{font-size:var(--fs-title)}
+  .field label,.fxrow>label,.chips button,.chip,.filebtn,#txt,#delDlg p,#saveDlg p,.libcard>div>div:first-child,.panel-handle{font-size:var(--fs-body)}
+  .field output,.fxrow>output,.hint,.libsub,#selChip,.libcard>div>div:last-child,#angleTip{font-size:var(--fs-small)}
+  #txt{font-size:var(--fs-body)!important}
+  .frame i svg{display:block;width:16px;height:16px;pointer-events:none}
+  .bar button svg{display:block}
+  .gb{border:1px solid var(--color-line);box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #fff;padding:2px 8px 8px;margin:8px 0 0;min-width:0;background:transparent}
+  .gb>legend{font:700 var(--fs-body)/1.2 var(--font-display);padding:0 5px;color:var(--color-text);background:var(--color-surface)}
+  .gb .gb{margin-top:6px}
+  .panel-handle{flex:0 0 auto;width:100%;height:20px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-bottom:1px solid var(--color-line);background:var(--color-surface);box-shadow:inset 0 1px 0 #fff;color:var(--color-text);font:700 var(--fs-small)/1 var(--font-display);cursor:pointer;padding:0;margin-bottom:4px}
+  .panel-handle:active{box-shadow:var(--bevel-sunken)}
+  .handle-grip{display:inline-block;width:26px;height:5px;border-top:1px solid #808080;border-bottom:1px solid #808080}
+  .panel.collapsed{height:auto}
+  .panel.collapsed .panel-scroll{display:none}
+  #statusbar{flex:0 0 auto;display:flex;align-items:center;height:22px;margin:4px 8px 0;padding:0 6px;background:var(--color-surface);box-shadow:var(--bevel-sunken);font:var(--fs-small)/1 var(--font-sans);color:var(--color-text);overflow:hidden}
+  #statusText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #toast{display:none!important}
+
+  #toolDone{font-size:var(--fs-title)}
+  .rst,.frame i,#layers button{font-size:var(--fs-body)}
+  .libdel{font-size:var(--fs-title)!important}
+  #selChip button{font-size:var(--fs-small)}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <div class="bwrap">
+    <div class="board" id="board">
+      <div class="art" id="art">
+        <div class="scene" id="scene"></div>
+        <div class="fx grain" id="grain"></div>
+        <div class="fx scan" id="scan"></div>
+        <div class="fx leak" id="leak"></div>
+        <div class="fx vig" id="vig"></div>
+      </div>
+      <div class="fx mosaic" id="mosaic"></div>
+      <div id="textPh" hidden>点击输入文字</div>
+    </div>
+      <div id="bcursor"></div>
+      <button id="toolDone" hidden>完成</button>
+      <div class="frame" id="frame"><i class="tl" aria-label="旋转"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M12.5 8a4.5 4.5 0 1 1-1.4-3.3"/><path d="M12.5 2.5V5H10"/></svg></i><i class="tr" aria-label="缩放"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M3 13L13 3"/><path d="M8 3h5v5"/><path d="M3 8v5h5"/></svg></i><i class="bl" aria-label="缩放"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M3 13L13 3"/><path d="M8 3h5v5"/><path d="M3 8v5h5"/></svg></i><i class="br" aria-label="缩放"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M3 13L13 3"/><path d="M8 3h5v5"/><path d="M3 8v5h5"/></svg></i><i class="rot" style="display:none"></i><i class="del" aria-label="删除"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M4 4l8 8M12 4l-8 8"/></svg></i><i class="dup" aria-label="复制"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><rect x="5.5" y="5.5" width="7" height="7"/><path d="M3.5 10.5V3.5h7"/></svg></i><i class="up stickerOnly" title="上移一层" aria-label="上移一层"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M8 13V3M4 7l4-4 4 4"/></svg></i><i class="down stickerOnly" title="下移一层" aria-label="下移一层"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M8 3v10M4 9l4 4 4-4"/></svg></i><i class="fxl stickerOnly" title="水平翻转" aria-label="水平翻转"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M8 2v12"/><path d="M6 5L2 8l4 3zM10 5l4 3-4 3z" fill="currentColor" stroke="none"/></svg></i><i class="fyl stickerOnly" title="垂直翻转" aria-label="垂直翻转"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M2 8h12"/><path d="M5 6L8 2l3 4zM5 10l3 4 3-4z" fill="currentColor" stroke="none"/></svg></i></div>
+      <div id="selChip" hidden><span id="selChipText"></span><button id="selChipShow" aria-label="显示选中框">框</button><button id="selChipX" aria-label="取消选中">×</button></div>
+    </div>
+  </main>
+
+  <section class="panel" id="panel">
+    <button id="panelToggle" class="panel-handle" type="button" aria-expanded="true"><span class="handle-grip"></span><span id="panelToggleText">收起面板</span></button>
+    <nav class="tabs" id="tabs">
+      <button data-p="bg" class="on">背景</button><button data-p="sticker">贴纸</button>
+      <button data-p="text">文字</button><button data-p="effect">效果</button><button data-p="layer">图层</button>
+    </nav>
+
+    <div class="panel-scroll" id="panelScroll">
+    <div id="p-bg">
+      <div class="chips" id="bgKind">
+        <button data-k="scene" class="on">场景</button><button data-k="color">纯色</button><button data-k="pattern">图纹</button>
+      </div>
+      <div id="bgScene">
+        <h2>场景</h2>
+        <div class="chips" id="scCat" style="margin-bottom:8px"></div>
+        <div class="grid2" id="scenes"></div>
+        <label class="filebtn">＋ 从相册添加<input type="file" accept="image/*" id="fBg" hidden></label>
+        <div class="chips" id="bgEditRow" style="margin-top:10px"><button id="bgAdjust" data-v="0">调整背景大小 / 位置</button></div>
+        <p class="hint">默认关闭，避免误触。开启后画布上会出现四角控制点，可拖动、缩放、旋转背景。</p>
+      </div>
+      <div id="bgColor" hidden>
+        <h2>颜色</h2>
+        <div class="row" id="colors"></div>
+        <div class="field"><label>R</label><input type="range" id="bR" min="0" max="255"><output id="boR"></output></div>
+        <div class="field"><label>G</label><input type="range" id="bG" min="0" max="255"><output id="boG"></output></div>
+        <div class="field"><label>B</label><input type="range" id="bB" min="0" max="255"><output id="boB"></output></div>
+      </div>
+      <div id="bgPattern" hidden>
+        <h2>图纹</h2>
+        <div class="chips" id="patType"><button data-v="none" class="on"><span class="pv"></span>无</button><button data-v="dots"><span class="pv pv-dots"></span>波点</button><button data-v="stripes"><span class="pv pv-str"></span>条纹</button></div>
+        <div class="field"><label>底图</label><span class="cw" id="cwBg"></span><input type="range" id="pR" min="0" max="255"><output id="poR"></output></div>
+        <div class="field"><label></label><input type="range" id="pG" min="0" max="255"><output id="poG"></output></div>
+        <div class="field"><label></label><input type="range" id="pB" min="0" max="255"><output id="poB"></output></div>
+        <div class="field"><label>纹色</label><span class="cw" id="cwFg"></span><input type="range" id="qR" min="0" max="255"><output id="qoR"></output></div>
+        <div class="field"><label></label><input type="range" id="qG" min="0" max="255"><output id="qoG"></output></div>
+        <div class="field"><label></label><input type="range" id="qB" min="0" max="255"><output id="qoB"></output></div>
+        <div class="field"><label>大小</label><input type="range" id="pSize" min="4" max="40"><output id="poSize"></output></div>
+        <div class="field"><label>间距</label><input type="range" id="pGap" min="0" max="40"><output id="poGap"></output></div>
+        <div class="field" id="pAngRow"><label>角度</label><input type="range" id="pAng" min="0" max="180"><output id="poAng"></output></div>
+        <h2>配色方案</h2>
+        <div class="row" id="y2kBg"></div>
+      </div>
+    </div>
+
+    <div id="p-sticker" hidden>
+      <h2>贴纸</h2>
+      <div class="cat-sticky">
+      <div class="chips" id="stCat"></div>
+      <div class="chips" id="stSub" style="margin-top:8px"></div>
+      </div>
+      <div class="grid2" id="stickers" style="margin-top:8px"></div>
+      <div class="field"><label style="width:auto;display:flex;align-items:center;gap:6px"><input type="checkbox" id="lockRatio" checked> 缩放时保持原比例</label></div>
+      <div class="chips" style="margin-top:8px"><label class="filebtn">＋ 导入贴纸<input type="file" accept="image/*" id="fSticker" hidden></label><button id="btnCutout">选色抠图</button></div>
+      <p class="hint">导入可先裁剪；选中贴纸后点「选色抠图」可用选色 / 魔术棒 / 涂抹三种方式。</p>
+    </div>
+
+    <div id="p-text" hidden>
+      <h2>内容</h2>
+      <div class="field"><input id="txt" type="text" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:9px"></div>
+      <h2>样式</h2>
+      <div class="chips" id="tStyleTabs"><button data-ts="text" class="on">文本</button><button data-ts="stroke">描边</button><button data-ts="block">色块</button></div>
+      <div id="tsText">
+        <div class="field"><label>字号</label><input type="range" id="rSize" min="4" max="18"><output id="oSize"></output></div>
+        <div class="chips" id="textFlags"><button data-flag="bold" class="on">加粗</button><button data-flag="italic">斜体</button><button data-flag="underline">下划线</button><button data-flag="strike">删除线</button></div>
+        <h2>文字色</h2>
+        <div class="row" id="tColors"></div>
+        <div class="field"><label>R</label><input type="range" id="tR" min="0" max="255"><output id="toR"></output></div>
+        <div class="field"><label>G</label><input type="range" id="tG" min="0" max="255"><output id="toG"></output></div>
+        <div class="field"><label>B</label><input type="range" id="tB" min="0" max="255"><output id="toB"></output></div>
+      </div>
+      <div id="tsStroke" hidden>
+        <h2>颜色</h2>
+        <div class="row" id="strColors"></div>
+        <div class="field"><label>R</label><input type="range" id="strR" min="0" max="255"><output id="stroR"></output></div>
+        <div class="field"><label>G</label><input type="range" id="strG" min="0" max="255"><output id="stroG"></output></div>
+        <div class="field"><label>B</label><input type="range" id="strB" min="0" max="255"><output id="stroB"></output></div>
+      </div>
+      <div id="tsBlock" hidden>
+        <h2>颜色</h2>
+        <div class="row" id="blkColors"></div>
+        <div class="field"><label>透明度</label><input type="range" id="rBlockOp" min="0" max="100"><output id="oBlockOp"></output></div>
+      </div>
+    </div>
+
+    <div id="p-effect" hidden>
+      <div class="chips" id="fxMode">
+        <button data-v="all" class="on">滤镜</button><button data-v="one">贴纸编辑</button><button data-v="mos">马赛克画笔</button><button data-v="anim">贴纸动画</button>
+      </div>
+
+      <div id="fxAll">
+        <div class="fxrow"><label>透明度</label><input type="range" id="rOpA" min="0" max="100" value="100"><output id="oOpA">100</output><button class="rst" data-rst="opacity">↺</button></div>
+        <div class="fxrow"><label>模糊</label><input type="range" id="rBlur" min="0" max="10" value="0"><output id="oBlur">0</output><button class="rst" data-rst="blur">↺</button></div>
+        <div class="fxrow"><label>颗粒</label><input type="range" id="rGrain" min="0" max="100" value="0"><output id="oGrain">0</output><button class="rst" data-rst="grain">↺</button></div>
+        <div class="fxrow"><label>暗角</label><input type="range" id="rVig" min="0" max="100" value="0"><output id="oVig">0</output><button class="rst" data-rst="vig">↺</button></div>
+        <div class="fxrow"><label>漏光</label><input type="range" id="rLeak" min="0" max="100" value="0"><output id="oLeak">0</output><button class="rst" data-rst="leak">↺</button></div>
+        <div class="fxrow"><label>扫描线</label><input type="range" id="rScan" min="0" max="100" value="0"><output id="oScan">0</output><button class="rst" data-rst="scan">↺</button></div>
+        <div class="fxrow"><label>曝光</label><input type="range" id="rExp" min="-50" max="50" value="0"><output id="oExp">0</output><button class="rst" data-rst="exp">↺</button></div>
+        <h2>特殊滤镜</h2>
+        <div class="row" id="filters"></div>
+        <div class="chips" style="margin-top:10px"><button id="fxResetAll">全部重置</button></div>
+      </div>
+
+      <div id="fxOne" hidden>
+        <div class="fxrow"><label>透明度</label><input type="range" id="rOpB" min="0" max="100" value="100"><output id="oOpB">100</output><button class="rst" data-rst="opacity">↺</button></div>
+        <div class="fxrow"><label>模糊</label><input type="range" id="rBlur2" min="0" max="10" value="0"><output id="oBlur2">0</output><button class="rst" data-rst="blur">↺</button></div>
+        <div class="fxrow"><label>颗粒</label><input type="range" id="rGrain2" min="0" max="100" value="0"><output id="oGrain2">0</output><button class="rst" data-rst="grain">↺</button></div>
+        <div class="fxrow"><label>曝光</label><input type="range" id="rExp2" min="-50" max="50" value="0"><output id="oExp2">0</output><button class="rst" data-rst="exp">↺</button></div>
+        <h2>特殊滤镜</h2>
+        <div class="row" id="filtersOne"></div>
+        <div class="fxrow" style="margin-top:6px"><label>滤镜强度</label><input type="range" id="rFsOne" min="0" max="100" step="1" value="100"><output id="oFsOne">100</output></div>
+        <h2>橡皮擦</h2>
+        <div class="fxrow"><label>尺寸</label><input type="range" id="rErSize" min="4" max="60" value="18"><output id="oErSize">18</output></div>
+        <div class="fxrow"><label>硬度</label><input type="range" id="rErHard" min="0" max="100" value="80"><output id="oErHard">80</output></div>
+        <div class="chips" style="margin-top:8px"><button id="erBtn" class="switch" aria-label="橡皮擦开关"><i></i></button><button id="erUndo">撤销上一笔</button><button id="erRestore">恢复</button><button id="fxResetOne">全部重置</button></div>
+      </div>
+
+      <div id="fxMos" hidden>
+        <div class="fxrow"><label>像素</label><input type="range" id="rMosSize" min="4" max="30" value="10"><output id="oMosSize">10</output></div>
+        <div class="fxrow"><label>笔刷</label><input type="range" id="rBrush" min="4" max="40" value="14"><output id="oBrush">14</output></div>
+        <div class="fxrow"><label>硬度</label><input type="range" id="rBrushHard" min="0" max="100" value="80"><output id="oBrushHard">80</output></div>
+        <div class="chips" style="margin-top:8px"><button id="mosBtn">开始涂抹</button><button id="mosUndo">撤销上一笔</button><button id="mosClear">清除</button></div>
+        <p class="hint">涂抹过的地方才是马赛克，未涂抹处保持原样。</p>
+      </div>
+
+      <div id="fxAnim" hidden>
+        <h2>动作</h2>
+        <div class="chips" id="animType">
+          <button data-a="none" class="on">无</button><button data-a="bounce">DUANG 弹跳</button><button data-a="jump">蹦蹦跳</button><button data-a="shake">抖动</button><button data-a="vibe">振动</button><button data-a="no">摇头</button><button data-a="sway">摇摆</button><button data-a="breathe">呼吸</button><button data-a="pulse">脉冲</button><button data-a="spin">转圈</button><button data-a="float">漂浮</button><button data-a="pop">入场弹</button>
+        </div>
+        <h2>幅度</h2>
+        <div class="chips" id="animAmp">
+          <button data-m="0.6">小</button><button data-m="1" class="on">中</button><button data-m="1.5">大</button>
+        </div>
+        <h2>速度</h2>
+        <div class="chips" id="animSpd">
+          <button data-s="0.7">慢</button><button data-s="1" class="on">中</button><button data-s="1.5">快</button>
+        </div>
+        <div class="chips" style="margin-top:8px"><button id="animLoop" class="on">循环播放</button></div>
+        <p class="hint">选中贴纸后选择动作，画布上会实时循环预览。</p>
+      </div>
+    </div>
+
+    <div id="p-layer" hidden>
+      <h2>图层</h2>
+      <div id="layers"></div>
+      <p class="hint">点眼睛＝显示/隐藏；点锁＝禁止编辑；长按图层可拖动排序。</p>
+    </div>
+    </div>
+  </section>
+  <div id="statusbar" role="status" aria-live="polite"><span id="statusText">就绪</span></div>
+
+  <div id="lib" style="display:none;position:fixed;inset:0;background:var(--color-bg);z-index:180;flex-direction:column;padding-top:52px">
+    <div id="libHead" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px">
+      <div class="libtitle">作品库</div>
+    </div>
+    <div id="libGrid" style="flex:1;overflow:auto;padding:12px 12px 20px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-content:start"></div>
+    <div id="libDock">
+      <div class="chips" id="libTabs"><button data-lk="work" class="on">作品</button><button data-lk="draft">草稿箱</button></div>
+      <button id="libBack" class="chip">‹ 返回</button>
+    </div>
+  </div>
+  <nav class="bar">
+    <button id="btnUndo" aria-label="撤销" title="撤销"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M8 6L3 11l5 5"/><path d="M3 11h10a6 6 0 0 1 6 6v1"/></svg></button>
+    <button id="btnRedo" aria-label="重做" title="重做"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none" shape-rendering="crispEdges"><path d="M16 6l5 5-5 5"/><path d="M21 11H11a6 6 0 0 0-6 6v1"/></svg></button>
+    <button id="btnClear" title="清空画布">清空</button>
+    <button id="btnExport" class="go">导出/保存</button>
+    <button id="btnLib">作品库</button>
+  </nav>
+</div>
+<script src="js/gif.js?v=1"></script>
+<script src="js/sticker-meta.js?v=2"></script>
+<script src="js/core.js?v=89"></script></body>
+</html>
